@@ -18,4 +18,4 @@ RUN apk add --no-cache bash jq curl ca-certificates setpriv \
 COPY --chmod=755 rootfs/init /init
 VOLUME /data
 ENTRYPOINT ["/init"]
-CMD ["node", "node_modules/next/dist/bin/next", "start", "apps/web"]
+CMD ["node", "apps/web/server.js"]
