@@ -9,6 +9,50 @@ fileExistenceTests:
     gid: 0
 
 commandTests:
+  - name: standalone server starts through the add-on init
+    command: node
+    args:
+      - -e
+      - |
+        const assert = require("node:assert/strict");
+        const fs = require("node:fs");
+        const { spawn } = require("node:child_process");
+        const { setTimeout: delay } = require("node:timers/promises");
+        fs.mkdirSync("/data", { recursive: true });
+        fs.writeFileSync("/data/options.json", "{}");
+        const server = spawn("/init", ["node", "apps/web/server.js"], {
+          env: { ...process.env, HOSTNAME: "127.0.0.1", PORT: "31877" },
+          stdio: "inherit"
+        });
+        let spawnError;
+        server.on("error", (error) => { spawnError = error; });
+        (async () => {
+          try {
+            const deadline = Date.now() + 45000;
+            while (Date.now() < deadline) {
+              if (spawnError) throw spawnError;
+              if (server.exitCode !== null || server.signalCode !== null) {
+                throw new Error(`Server exited before becoming ready: ${server.exitCode ?? server.signalCode}`);
+              }
+              let response;
+              try {
+                response = await fetch("http://127.0.0.1:31877/");
+              } catch {
+                await delay(500);
+                continue;
+              }
+              assert.equal(response.status, 200);
+              return;
+            }
+            throw new Error("Server did not become ready within 45 seconds");
+          } finally {
+            server.kill("SIGTERM");
+          }
+        })().catch((error) => {
+          console.error(error);
+          process.exitCode = 1;
+        });
+    exitCode: 0
   - name: persistent storage is writable by the non-root runtime
     command: node
     args:
@@ -98,4 +142,4 @@ commandTests:
 metadataTest:
   volumes: ["/data"]
   entrypoint: ["/init"]
-  cmd: ["node", "node_modules/next/dist/bin/next", "start", "apps/web"]
+  cmd: ["node", "apps/web/server.js"]
