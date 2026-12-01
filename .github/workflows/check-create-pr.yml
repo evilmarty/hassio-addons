@@ -51,7 +51,7 @@ jobs:
   pr:
     name: Update addon files
     needs: check
-    if: needs.check.outputs.local_version != needs.check.outputs.remote_version
+    if: needs.check.outputs.comparison_version != needs.check.outputs.remote_version
     uses: ./.github/workflows/create-pr.yml
     with:
       addon: ${{ inputs.addon }}

@@ -15,6 +15,9 @@ on:
       local_version:
         value: ${{ jobs.check.outputs.local_version }}
         description: The local addon's version.
+      comparison_version:
+        value: ${{ jobs.check.outputs.comparison_version }}
+        description: The local version without an addon revision suffix, when applicable.
       remote_version:
         value: ${{ jobs.check.outputs.remote_version }}
         description: The remote container's version.
@@ -27,6 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       local_version: ${{ steps.config.outputs.version }}
+      comparison_version: ${{ steps.comparison.outputs.version }}
       remote_version: ${{ steps.remote.outputs.version }}
     steps:
       - uses: actions/checkout@v7
@@ -52,10 +56,21 @@ jobs:
           echo "tag=${image_tag#*:}" >> "$GITHUB_OUTPUT"
           echo "user=${user}" >> "$GITHUB_OUTPUT"
           echo "repo=${repo}" >> "$GITHUB_OUTPUT"
+      - id: comparison
+        name: Extract upstream version
+        env:
+          CONFIG_VERSION: ${{ steps.config.outputs.version }}
+          IMAGE_TAG: ${{ steps.dockerfile.outputs.tag }}
+        run: |
+          version="$CONFIG_VERSION"
+          if [[ "$CONFIG_VERSION" =~ ^(.+)-[0-9]+$ && "${BASH_REMATCH[1]}" == "$IMAGE_TAG" ]]; then
+            version="$IMAGE_TAG"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Validate version
         if: inputs.validate
         env:
-          CONFIG_VERSION: ${{ steps.config.outputs.version }}
+          CONFIG_VERSION: ${{ steps.comparison.outputs.version }}
           IMAGE_TAG: ${{ steps.dockerfile.outputs.tag }}
         run: |
           test "$IMAGE_TAG" == "$CONFIG_VERSION"
