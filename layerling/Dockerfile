@@ -6,7 +6,7 @@ ENV NEXT_TELEMETRY_DISABLED=1 \
     LAYERLING_DEFAULT_THEME=system \
     LAYERLING_SIMPLE_MODE=false \
     LAYERLING_NEW_DESIGNS_ON_SERVER=always
-RUN apk add --no-cache bash jq curl ca-certificates \
+RUN apk add --no-cache bash jq curl ca-certificates setpriv \
     && mkdir -p /usr/src/bashio \
     && curl -fsSL "https://github.com/hassio-addons/bashio/archive/v${BASHIO_VERSION}.tar.gz" \
          | tar -xzf - --strip 1 -C /usr/src/bashio \
