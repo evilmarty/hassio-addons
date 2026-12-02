@@ -9,7 +9,7 @@ fileExistenceTests:
     gid: 0
 
 commandTests:
-  - name: standalone server accepts connections outside the container
+  - name: standalone server accepts IPv4 and IPv6 connections
     command: node
     args:
       - -e
@@ -46,6 +46,8 @@ commandTests:
                 continue;
               }
               assert.equal(response.status, 200);
+              const ipv6Response = await fetch("http://[::1]:31877/");
+              assert.equal(ipv6Response.status, 200);
               return;
             }
             throw new Error("Server did not become ready within 45 seconds");
