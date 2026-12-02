@@ -37,6 +37,8 @@ fi
 
 bashio::cache.flush "addons.self.options.config"
 
+export HOSTNAME=0.0.0.0
+
 install -d -o nextjs -g nodejs /data/projects /data/project-thumbnails
 
 exec setpriv --reuid=nextjs --regid=nodejs --init-groups "$@"

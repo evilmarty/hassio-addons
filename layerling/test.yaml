@@ -9,7 +9,7 @@ fileExistenceTests:
     gid: 0
 
 commandTests:
-  - name: standalone server starts through the add-on init
+  - name: standalone server accepts connections outside the container
     command: node
     args:
       - -e
@@ -17,11 +17,15 @@ commandTests:
         const assert = require("node:assert/strict");
         const fs = require("node:fs");
         const { spawn } = require("node:child_process");
+        const os = require("node:os");
         const { setTimeout: delay } = require("node:timers/promises");
         fs.mkdirSync("/data", { recursive: true });
         fs.writeFileSync("/data/options.json", "{}");
+        const address = Object.values(os.networkInterfaces()).flat()
+          .find((entry) => entry && entry.family === "IPv4" && !entry.internal)?.address;
+        assert.ok(address, "Container must have a non-loopback IPv4 address");
         const server = spawn("/init", ["node", "apps/web/server.js"], {
-          env: { ...process.env, HOSTNAME: "127.0.0.1", PORT: "31877" },
+          env: { ...process.env, HOSTNAME: "layerling-container", PORT: "31877" },
           stdio: "inherit"
         });
         let spawnError;
@@ -36,7 +40,7 @@ commandTests:
               }
               let response;
               try {
-                response = await fetch("http://127.0.0.1:31877/");
+                response = await fetch(`http://${address}:31877/`);
               } catch {
                 await delay(500);
                 continue;
