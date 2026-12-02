@@ -36,11 +36,11 @@ commandTests:
             while (Date.now() < deadline) {
               if (spawnError) throw spawnError;
               if (server.exitCode !== null || server.signalCode !== null) {
-                throw new Error(`Server exited before becoming ready: ${server.exitCode ?? server.signalCode}`);
+                throw new Error("Server exited before becoming ready: " + (server.exitCode ?? server.signalCode));
               }
               let response;
               try {
-                response = await fetch(`http://${address}:31877/`);
+                response = await fetch("http://" + address + ":31877/");
               } catch {
                 await delay(500);
                 continue;
