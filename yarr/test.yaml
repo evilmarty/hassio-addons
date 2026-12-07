@@ -10,6 +10,9 @@ fileExistenceTests:
     permissions: "-rwxr-xr-x"
     uid: 0
     gid: 0
+  - name: ingress proxy configuration
+    path: /etc/nginx/yarr-ingress.conf
+    shouldExist: true
 
 commandTests:
   - name: yarr
@@ -35,6 +38,12 @@ commandTests:
     args: [--version]
     expectedOutput:
       - "curl 8."
+    exitCode: 0
+  - name: nginx
+    command: /usr/sbin/nginx
+    args: [-v]
+    expectedError:
+      - "nginx version:"
     exitCode: 0
 
 metadataTest:

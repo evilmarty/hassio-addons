@@ -9,6 +9,7 @@ on:
     paths:
       - '*/Dockerfile'
       - '*/test.ya?ml'
+      - '*/tests/**'
       - '*/rootfs/**'
 
 jobs:

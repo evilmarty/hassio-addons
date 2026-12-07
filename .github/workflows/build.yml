@@ -65,6 +65,11 @@ jobs:
           password: ${{ secrets.token || secrets.GITHUB_TOKEN }}
       - name: Build test container
         run: docker build -t ${{ inputs.addon }}:${{ github.sha }} ${{ inputs.addon }}
+      - name: Test Yarr ingress
+        if: inputs.addon == 'yarr'
+        env:
+          YARR_TEST_IMAGE: "${{ inputs.addon }}:${{ github.sha }}"
+        run: python3 yarr/tests/test_ingress.py -v
       - name: Test container
         uses: plexsystems/container-structure-test-action@v0.3.0
         with:

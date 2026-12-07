@@ -18,10 +18,15 @@ This add-on runs yarr within Home Assistant. It wraps the official [yarr contain
 
 Start the add-on and open the web UI. By default the SQLite database is stored in the add-on's `/data` directory.
 
+The interface is available through Home Assistant ingress and directly on port 7070. To use ingress only, disable the port under the add-on's Network settings. To use direct access only, set `ingress_enabled` to `false`; Home Assistant may still show its ingress entry because ingress support is declared in the add-on metadata.
+
+Ingress requires a Home Assistant session. Direct access bypasses Home Assistant authentication, so configure `username` and `password` and use HTTPS when exposing it. Yarr authentication, when configured, also applies to ingress.
+
 ## Configuration
 
 | Option | Env var | Description |
 | ------ | ------- | ----------- |
+| `ingress_enabled` | | Enable Home Assistant ingress (default `true`). |
 | `username` / `password` | `YARR_AUTH` | Enables basic authentication. Both must be set. |
 | `base_path` | `YARR_BASE` | Path prefix for the service URL, e.g. `/news`. |
 | `database` | `YARR_DB` | SQLite database path (default `/data/yarr.db`) or a PostgreSQL URL, e.g. `postgres://user:pass@host:5432/dbname?sslmode=disable`. |

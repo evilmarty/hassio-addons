@@ -11,6 +11,8 @@
   ],
   "startup": "application",
   "init": false,
+  "ingress": true,
+  "ingress_port": 8099,
   "webui": "[PROTO:ssl]://[HOST]:[PORT:7070]",
   "watchdog": "tcp://[HOST]:[PORT:7070]",
   "ports": {
@@ -26,6 +28,7 @@
     "YARR_ADDR": "0.0.0.0:7070"
   },
   "options": {
+    "ingress_enabled": true,
     "database": "/data/yarr.db",
     "client_timeout": "30s",
     "ssl": false,
@@ -33,6 +36,7 @@
     "keyfile": "privkey.pem"
   },
   "schema": {
+    "ingress_enabled": "bool",
     "username": "str?",
     "password": "password?",
     "base_path": "str?",

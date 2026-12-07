@@ -25,4 +25,41 @@ if bashio::config.true 'ssl'; then
   export YARR_KEYFILE="/ssl/$(bashio::config 'keyfile')"
 fi
 
-exec "$@"
+if ! bashio::config.true 'ingress_enabled'; then
+  exec "$@"
+fi
+
+base=""
+if [[ -n "${YARR_BASE:-}" ]]; then
+  base="/$(printf '%s' "$YARR_BASE" | sed 's@^/*@@; s@/*$@@')"
+fi
+
+# Quote the configured path before inserting it into nginx configuration.
+escaped_base="${base//\\/\\\\}"
+escaped_base="${escaped_base//\"/\\\"}"
+escaped_base="${escaped_base//\$/\\\$}"
+base_uri="$(jq -nr --arg path "$base" '$path | @uri | gsub("%2F"; "/")')"
+scheme=http
+if bashio::config.true 'ssl'; then
+  scheme=https
+fi
+printf 'set $yarr_base "%s";\nset $yarr_base_uri "%s";\nset $yarr_start "%s";\nset $yarr_scheme %s;\n' \
+  "$escaped_base" "$base_uri" "${escaped_base:-/}" "$scheme" > /run/yarr-ingress.conf
+
+nginx -c /etc/nginx/yarr-ingress.conf -g 'daemon off;' &
+proxy_pid=$!
+"$@" &
+yarr_pid=$!
+
+terminate() {
+  kill "$proxy_pid" "$yarr_pid" 2>/dev/null || true
+}
+trap terminate TERM INT
+if wait -n "$proxy_pid" "$yarr_pid"; then
+  status=0
+else
+  status=$?
+fi
+terminate
+wait "$proxy_pid" "$yarr_pid" 2>/dev/null || true
+exit "$status"
