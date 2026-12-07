@@ -11,6 +11,8 @@
   ],
   "startup": "application",
   "init": false,
+  "ingress": true,
+  "ingress_port": 7070,
   "webui": "[PROTO:ssl]://[HOST]:[PORT:7070]",
   "watchdog": "tcp://[HOST]:[PORT:7070]",
   "ports": {
