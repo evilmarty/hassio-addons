@@ -14,19 +14,27 @@ on:
 jobs:
   inspect:
     runs-on: ubuntu-latest
+    if: github.event.action != 'closed' || github.event.pull_request.merged
     outputs:
       addons: ${{ steps.addons.outputs.changed }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
       - id: addons
         name: Determine changed addons
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          git diff --name-only "$BASE_SHA...$HEAD_SHA" | awk -F '/' '{ print $1 }' | sort -u | xargs -I % -n 1 yq .slug %/config.yaml 2>/dev/null | jq -rnR '"changed=\([inputs]|@json)"' >> "$GITHUB_OUTPUT"
+          set -o pipefail
+          gh api --paginate "repos/${{ github.repository }}/pulls/${PR_NUMBER}/files" --jq '.[].filename' \
+            | awk -F '/' '{ print $1 }' \
+            | sort -u \
+            | while IFS= read -r dir; do
+                if [ -f "$dir/config.yaml" ]; then
+                  yq '.slug' "$dir/config.yaml"
+                fi
+              done \
+            | jq -rnR '"changed=\([inputs]|@json)"' >> "$GITHUB_OUTPUT"
 
   build:
     needs: inspect
@@ -38,6 +46,6 @@ jobs:
     with:
       addon: ${{ matrix.addon }}
       publish: ${{ github.event.pull_request && github.event.pull_request.merged }}
-      ref: ${{ github.sha }}
+      ref: ${{ github.event.pull_request.merged && github.event.pull_request.merge_commit_sha || github.sha }}
     secrets:
       token: ${{ secrets.GITHUB_TOKEN }}
