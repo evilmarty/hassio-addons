@@ -26,7 +26,7 @@ jobs:
           START_REF: HEAD
           END_REF: "HEAD~${{ (github.event.pull_request && github.event.pull_request.commits) || 1}}"
         run: |
-          git diff --name-only -r "$START_REF" "$END_REF" | awk -F '/' '{ print $1 }' | sort -u | xargs -I % -n 1 jq -r .slug %/config.json 2>/dev/null | jq -rnR '"changed=\([inputs]|@json)"' >> "$GITHUB_OUTPUT"
+          git diff --name-only -r "$START_REF" "$END_REF" | awk -F '/' '{ print $1 }' | sort -u | xargs -I % -n 1 yq .slug %/config.yaml 2>/dev/null | jq -rnR '"changed=\([inputs]|@json)"' >> "$GITHUB_OUTPUT"
 
   build:
     needs: inspect

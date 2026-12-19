@@ -49,9 +49,9 @@ jobs:
         name: Extract config version
         env:
           ARCH_PLATFORMS: '{"amd64":"linux/amd64","aarch64":"linux/arm64","armhf":"linux/arm/v7"}'
-          CONFIG_FILE: "${{ inputs.addon }}/config.json"
+          CONFIG_FILE: "${{ inputs.addon }}/config.yaml"
         run: |
-          jq --argjson archs "$ARCH_PLATFORMS" -r '.platforms = (.arch | map($archs[.]) | map(select(.)) | join(",")) | {version, image, platforms} | to_entries | map("\(.key)=\(.value)") | join("\n")' "$CONFIG_FILE" >> "$GITHUB_OUTPUT"
+          yq -o=json "$CONFIG_FILE" | jq --argjson archs "$ARCH_PLATFORMS" -r '.platforms = (.arch | map($archs[.]) | map(select(.)) | join(",")) | {version, image, platforms} | to_entries | map("\(.key)=\(.value)") | join("\n")' >> "$GITHUB_OUTPUT"
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v4
       - name: Set up Docker Buildx

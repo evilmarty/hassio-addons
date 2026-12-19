@@ -19,8 +19,8 @@ jobs:
         if: ${{ steps.metadata.outputs.directory != '/' }}
         run: |
           cd .${{ steps.metadata.outputs.directory }}
-          test -f config.json || exit
-          jq -r '"slug=\(.slug)"' config.json >> "$GITHUB_OUTPUT"
+          test -f config.yaml || exit
+          echo "slug=$(yq '.slug' config.yaml)" >> "$GITHUB_OUTPUT"
 
   update:
     runs-on: ubuntu-latest
@@ -29,7 +29,7 @@ jobs:
     permissions:
       contents: write
     env:
-      CONFIG_FILE: "${{ needs.dependabot.outputs.addon }}/config.json"
+      CONFIG_FILE: "${{ needs.dependabot.outputs.addon }}/config.yaml"
       DOCKERFILE: "${{ needs.dependabot.outputs.addon }}/Dockerfile"
     steps:
       - uses: actions/checkout@v7
@@ -40,9 +40,8 @@ jobs:
         env:
           NEW_VERSION: ${{ needs.dependabot.outputs.new-version }}
         run: |
-          jq --arg version "$NEW_VERSION" '. + {version: $version}' "$CONFIG_FILE" > "${CONFIG_FILE}.new"
+          yq -i '.version = strenv(NEW_VERSION) | .version style="double"' "$CONFIG_FILE"
           sed -i -e "/^FROM/s/:.*/:${NEW_VERSION}/" "$DOCKERFILE"
-          mv -f "${CONFIG_FILE}.new" "$CONFIG_FILE"
       - name: Commit changes
         run: |
           git config user.name github-actions
