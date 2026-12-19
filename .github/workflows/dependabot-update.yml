@@ -8,7 +8,6 @@ jobs:
     outputs:
       addon: ${{ steps.addon.outputs.slug }}
       new-version: ${{ steps.metadata.outputs.new-version }}
-      package-ecosystem: ${{ steps.metadata.outputs.package-ecosystem }}
     steps:
       - uses: actions/checkout@v7
       - name: Dependabot metadata
@@ -24,12 +23,30 @@ jobs:
           jq -r '"slug=\(.slug)"' config.json >> "$GITHUB_OUTPUT"
 
   update:
+    runs-on: ubuntu-latest
     needs: dependabot
     if: ${{ needs.dependabot.outputs.addon }}
-    uses: ./.github/workflows/update.yml
-    with:
-      addon: ${{ needs.dependabot.outputs.addon }}
-      version: ${{ needs.dependabot.outputs.new-version }}
-      ref: ${{ github.head_ref }}
-    secrets:
-      token: ${{ secrets.GITHUB_TOKEN }}
+    permissions:
+      contents: write
+    env:
+      CONFIG_FILE: "${{ needs.dependabot.outputs.addon }}/config.json"
+      DOCKERFILE: "${{ needs.dependabot.outputs.addon }}/Dockerfile"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Update files
+        env:
+          NEW_VERSION: ${{ needs.dependabot.outputs.new-version }}
+        run: |
+          jq --arg version "$NEW_VERSION" '. + {version: $version}' "$CONFIG_FILE" > "${CONFIG_FILE}.new"
+          sed -i -e "/^FROM/s/:.*/:${NEW_VERSION}/" "$DOCKERFILE"
+          mv -f "${CONFIG_FILE}.new" "$CONFIG_FILE"
+      - name: Commit changes
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add "$CONFIG_FILE" "$DOCKERFILE"
+          git commit -m "Version bump ${{ needs.dependabot.outputs.addon }} to ${{ needs.dependabot.outputs.new-version }}" || exit 0
+          git push --quiet
