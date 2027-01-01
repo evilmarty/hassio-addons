@@ -16,7 +16,7 @@ commandTests:
     command: /usr/local/bin/yarr
     args: [-version]
     expectedOutput:
-      - "v2\\."
+      - "v3\\."
     exitCode: 0
   - name: bashio
     command: /usr/bin/bashio

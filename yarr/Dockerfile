@@ -1,4 +1,4 @@
-FROM ghcr.io/nkanaev/yarr:v2.9
+FROM ghcr.io/nkanaev/yarr:v3.0
 ARG BASHIO_VERSION="0.14.3"
 RUN apk add --no-cache bash jq curl \
     && mkdir -p /usr/src/bashio \
