@@ -1,4 +1,4 @@
-FROM ghcr.io/henmedia/layerling:1.208.0
+FROM ghcr.io/henmedia/layerling:2.0.0
 ARG BASHIO_VERSION="0.14.3"
 USER root
 ENV NEXT_TELEMETRY_DISABLED=1 \
